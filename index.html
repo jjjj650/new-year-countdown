@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>跨年倒计时 · 迎接新岁</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;600&family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@500;700;900&display=swap">
+<style>
+  :root {
+    --bg-deep: #050814;
+    --gold: #f5c76a;
+    --gold-bright: #ffe3a3;
+    --red: #e8443a;
+    --text: #fbf6ec;
+    --text-dim: rgba(251, 246, 236, 0.62);
+    --text-faint: rgba(251, 246, 236, 0.36);
+    --glass: rgba(15, 21, 42, 0.52);
+    --glass-border: rgba(245, 199, 106, 0.22);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+    background: var(--bg-deep); color: var(--text); min-height: 100vh; overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .sky-bg {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(ellipse 80% 50% at 50% 110%, rgba(180, 40, 50, 0.32), transparent 65%),
+      radial-gradient(ellipse 60% 45% at 20% 0%, rgba(40, 60, 140, 0.28), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 85% 15%, rgba(120, 40, 110, 0.2), transparent 70%),
+      linear-gradient(180deg, #040611 0%, #0a1128 50%, #170d24 100%);
+  }
+  #fireworksCanvas { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  #lanternLayer { position: fixed; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; }
+
+  .sky-lantern {
+    position: absolute; bottom: -90px; width: 34px; height: 44px;
+    background: radial-gradient(ellipse at 50% 70%, #fff3c4 0%, #ffbe4d 38%, #e85a2a 85%, rgba(200,50,20,0.7) 100%);
+    border-radius: 46% 46% 32% 32% / 38% 38% 62% 62%;
+    box-shadow: 0 0 28px 8px rgba(255, 165, 60, 0.42), 0 0 70px 20px rgba(255, 120, 40, 0.16);
+    animation: lanternRise var(--dur, 18s) linear forwards; opacity: 0;
+  }
+  .sky-lantern::before {
+    content: ''; position: absolute; top: -6px; left: 6px; right: 6px; height: 8px;
+    background: rgba(255, 210, 120, 0.45); border-radius: 50% 50% 20% 20%;
+  }
+  .sky-lantern::after {
+    content: ''; position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%);
+    width: 10px; height: 10px; border-radius: 50%; background: #fff8d6; box-shadow: 0 0 10px 3px #ffe27a;
+  }
+  @keyframes lanternRise {
+    0% { transform: translate(0, 0) scale(0.75); opacity: 0; }
+    8% { opacity: 0.95; }
+    40% { transform: translate(var(--sway1, 30px), -38vh) scale(0.92) rotate(-3deg); }
+    75% { opacity: 0.85; }
+    100% { transform: translate(var(--sway2, -20px), -112vh) scale(0.45) rotate(4deg); opacity: 0; }
+  }
+
+  .page { position: relative; z-index: 5; max-width: 1120px; margin: 0 auto; padding: 26px 24px 64px; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: 'Noto Serif SC', serif; letter-spacing: 0.2em; font-size: 16px; color: var(--gold-bright); font-weight: 700; }
+  .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .header-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+  .pill-btn {
+    border: 1px solid var(--glass-border); background: rgba(15, 21, 42, 0.55); color: var(--gold-bright);
+    padding: 8px 15px; border-radius: 999px; font-family: inherit; font-size: 12.5px; cursor: pointer;
+    backdrop-filter: blur(10px); transition: all .25s ease; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill-btn:hover { background: rgba(245, 199, 106, 0.14); border-color: rgba(245, 199, 106, 0.5); transform: translateY(-1px); }
+  .pill-btn.on { background: rgba(232, 68, 58, 0.22); border-color: rgba(232, 68, 58, 0.55); color: #fff; }
+
+  .hero { text-align: center; margin-top: clamp(34px, 7vh, 78px); }
+  .festival-tag {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; letter-spacing: 0.25em;
+    color: var(--gold); border: 1px solid rgba(245, 199, 106, 0.32); padding: 6px 18px; border-radius: 999px;
+    background: rgba(245, 199, 106, 0.06); margin-bottom: 24px;
+  }
+  .hero-title {
+    font-family: 'Noto Serif SC', serif; font-weight: 900;
+    font-size: clamp(36px, 7vw, 76px); line-height: 1.22; letter-spacing: 0.08em;
+    background: linear-gradient(180deg, #fff7e0 15%, #f7cf76 58%, #d99a3b 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 30px rgba(245, 199, 106, 0.2));
+  }
+  .hero-sub { margin-top: 16px; color: var(--text-dim); font-size: clamp(14px, 2vw, 17px); letter-spacing: 0.12em; font-weight: 300; min-height: 1.5em; }
+
+  .mode-bar { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
+  .mode-btn {
+    border: 1px solid rgba(245, 199, 106, 0.2); background: rgba(15, 21, 42, 0.5); color: var(--text-dim);
+    padding: 9px 20px; border-radius: 999px; font-family: inherit; font-size: 13.5px; cursor: pointer; transition: all .25s ease;
+    backdrop-filter: blur(8px);
+  }
+  .mode-btn:hover { color: var(--gold-bright); border-color: rgba(245, 199, 106, 0.45); }
+  .mode-btn.active { background: linear-gradient(135deg, #d9382e, #a81e24); color: #fff8e6; border-color: rgba(255, 180, 120, 0.45); box-shadow: 0 6px 24px rgba(217, 56, 46, 0.35); }
+
+  .custom-bar { display: none; justify-content: center; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .custom-bar.show { display: flex; }
+  .custom-bar input[type="datetime-local"] {
+    background: rgba(15, 21, 42, 0.85); color: var(--text); border: 1px solid var(--glass-border);
+    border-radius: 10px; padding: 8px 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px; outline: none;
+    color-scheme: dark;
+  }
+  .custom-bar input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(0.85) sepia(0.4); cursor: pointer; }
+
+  .countdown { display: flex; justify-content: center; align-items: stretch; gap: clamp(10px, 2.4vw, 24px); margin-top: 38px; }
+  .cd-card {
+    position: relative; min-width: clamp(74px, 18vw, 172px); padding: clamp(18px, 3.2vw, 32px) 8px clamp(14px, 2.4vw, 24px);
+    background: linear-gradient(180deg, rgba(26, 33, 64, 0.72), rgba(14, 18, 36, 0.82));
+    border: 1px solid rgba(245, 199, 106, 0.24); border-radius: 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 230, 170, 0.12);
+    backdrop-filter: blur(14px); overflow: hidden; text-align: center;
+  }
+  .cd-card::before {
+    content: ''; position: absolute; left: 18%; right: 18%; top: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .cd-num {
+    font-family: 'DM Sans', 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums;
+    font-weight: 700; font-size: clamp(38px, 9vw, 88px); line-height: 1.05; color: #fff5dc;
+    text-shadow: 0 0 28px rgba(245, 199, 106, 0.28); transition: transform .18s ease, color .18s ease;
+  }
+  .cd-num.tick { transform: translateY(-4px); color: var(--gold-bright); }
+  .cd-label { margin-top: 12px; font-size: clamp(11px, 1.6vw, 14px); letter-spacing: 0.2em; color: var(--text-dim); }
+  .cd-sep { align-self: center; font-size: clamp(26px, 5vw, 54px); color: rgba(245, 199, 106, 0.55); font-weight: 300; padding-bottom: 28px; }
+
+  .target-info { margin-top: 24px; color: var(--text-dim); font-size: 13.5px; letter-spacing: 0.08em; }
+  .target-info strong { color: var(--gold-bright); font-weight: 500; }
+  .click-hint { margin-top: 12px; font-size: 12px; color: var(--text-faint); letter-spacing: 0.06em; }
+
+  .cta-row { display: flex; justify-content: center; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+  .cta-btn {
+    border: none; border-radius: 999px; padding: 13px 28px; font-family: inherit; font-size: 14.5px; font-weight: 500;
+    cursor: pointer; transition: all .25s ease; display: inline-flex; align-items: center; gap: 8px; letter-spacing: 0.05em;
+  }
+  .cta-primary { background: linear-gradient(135deg, #ff5347, #c92525); color: #fff8ea; box-shadow: 0 10px 34px rgba(232, 68, 58, 0.38); }
+  .cta-primary:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 14px 42px rgba(232, 68, 58, 0.55); }
+  .cta-secondary { background: rgba(245, 199, 106, 0.1); color: var(--gold-bright); border: 1px solid rgba(245, 199, 106, 0.35); }
+  .cta-secondary:hover { background: rgba(245, 199, 106, 0.2); transform: translateY(-2px); }
+
+  .year-progress { max-width: 520px; margin: 42px auto 0; padding: 18px 22px; border-radius: 16px; background: var(--glass); border: 1px solid rgba(255,255,255,0.06); backdrop-filter: blur(12px); }
+  .yp-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-dim); margin-bottom: 10px; letter-spacing: 0.08em; }
+  .yp-head span:last-child { color: var(--gold); font-family: 'JetBrains Mono', monospace; }
+  .yp-track { height: 5px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+  .yp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #c92525, #f5c76a); border-radius: 99px; transition: width .8s ease; }
+
+  .wish-section { margin-top: 76px; }
+  .sec-head { text-align: center; margin-bottom: 26px; }
+  .sec-head h2 { font-family: 'Noto Serif SC', serif; font-size: clamp(24px, 4vw, 34px); letter-spacing: 0.14em; color: var(--gold-bright); font-weight: 700; }
+  .sec-head p { margin-top: 10px; color: var(--text-dim); font-size: 13.5px; font-weight: 300; letter-spacing: 0.06em; }
+  .wish-form {
+    max-width: 680px; margin: 0 auto; display: flex; gap: 10px; padding: 10px;
+    background: var(--glass); border: 1px solid var(--glass-border); border-radius: 999px; backdrop-filter: blur(14px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.3);
+  }
+  .wish-form input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); padding: 8px 16px; font-family: inherit; font-size: 14px; min-width: 0; }
+  .wish-form input::placeholder { color: var(--text-faint); }
+  .wish-submit {
+    border: none; border-radius: 999px; background: linear-gradient(135deg, #f5c76a, #d99b3c); color: #2b1804;
+    padding: 11px 22px; font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .wish-submit:hover { transform: scale(1.04); box-shadow: 0 6px 22px rgba(245, 199, 106, 0.35); }
+
+  .wish-wall { max-width: 920px; margin: 28px auto 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+  .wish-card {
+    background: linear-gradient(160deg, rgba(42, 30, 36, 0.68), rgba(20, 18, 32, 0.78));
+    border: 1px solid rgba(245, 199, 106, 0.2); border-radius: 18px; padding: 20px 20px 16px;
+    backdrop-filter: blur(10px); position: relative; animation: wishIn .5s ease both;
+  }
+  @keyframes wishIn { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .wish-text { font-size: 14.5px; line-height: 1.7; color: #fff3d9; word-break: break-word; letter-spacing: 0.03em; }
+  .wish-meta { margin-top: 14px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-faint); }
+  .wish-del { border: none; background: transparent; color: var(--text-faint); cursor: pointer; font-size: 13px; padding: 2px 6px; border-radius: 6px; }
+  .wish-del:hover { color: #ff6b5b; background: rgba(255, 100, 80, 0.12); }
+  .wish-empty { grid-column: 1 / -1; text-align: center; color: var(--text-faint); font-size: 13px; padding: 22px 0; font-weight: 300; }
+
+  footer { margin-top: 70px; text-align: center; color: var(--text-faint); font-size: 12px; letter-spacing: 0.1em; font-weight: 300; }
+
+  @media (max-width: 640px) {
+    .cd-sep { display: none; }
+    .countdown { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; width: 100%; }
+    .cd-card { min-width: 0; border-radius: 16px; }
+    .cd-label { letter-spacing: 0.08em; }
+    .wish-form { border-radius: 22px; flex-direction: column; }
+    .wish-submit { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="sky-bg"></div>
+<canvas id="fireworksCanvas"></canvas>
+<div id="lanternLayer"></div>
+
+<div class="page">
+  <header>
+    <div class="brand"><span class="brand-dot"></span>辞旧迎新 · COUNTDOWN</div>
+    <div class="header-actions">
+      <button class="pill-btn" id="autoFwBtn">✨ 自动烟花：关</button>
+      <button class="pill-btn" id="soundBtn">🔇 音效：关</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="festival-tag" id="festivalTag">距离新岁 · 万象更新</div>
+    <h1 class="hero-title" id="heroTitle">跨年倒计时</h1>
+    <p class="hero-sub" id="heroSub">把遗憾留在旧岁，把期待交给新年</p>
+
+    <div class="mode-bar">
+      <button class="mode-btn active" data-mode="newyear">🎆 元旦跨年</button>
+      <button class="mode-btn" data-mode="spring">🏮 春节倒计时</button>
+      <button class="mode-btn" data-mode="custom">⏰ 自定义时刻</button>
+    </div>
+
+    <div class="custom-bar" id="customBar">
+      <input type="datetime-local" id="customInput" aria-label="自定义倒计时时间">
+      <button class="pill-btn" id="applyCustomBtn">设定目标</button>
+    </div>
+
+    <div class="countdown" aria-live="polite">
+      <div class="cd-card"><div class="cd-num" id="cdD">000</div><div class="cd-label">天 DAYS</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cd-card"><div class="cd-num" id="cdH">00</div><div class="cd-label">时 HOURS</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cd-card"><div class="cd-num" id="cdM">00</div><div class="cd-label">分 MINUTES</div></div>
+      <div class="cd-sep">:</div>
+      <div class="cd-card"><div class="cd-num" id="cdS">00</div><div class="cd-label">秒 SECONDS</div></div>
+    </div>
+
+    <div class="target-info" id="targetInfo"></div>
+    <div class="click-hint">💡 小彩蛋：双击页面空白处，即可在夜空中绽放专属烟花</div>
+
+    <div class="cta-row">
+      <button class="cta-btn cta-primary" id="burstBtn">🎆 放一场新年烟花</button>
+      <button class="cta-btn cta-secondary" id="blessBtn">🧧 抽取新年签</button>
+    </div>
+
+    <div class="year-progress">
+      <div class="yp-head"><span id="ypLabel">本年度时光进度</span><span id="ypPct">0.00%</span></div>
+      <div class="yp-track"><div class="yp-fill" id="ypFill"></div></div>
+    </div>
+  </section>
+
+  <section class="wish-section" id="wishes">
+    <div class="sec-head">
+      <h2>放飞新年心愿</h2>
+      <p>写下对新一年的期许，让孔明灯带着心愿升上夜空</p>
+    </div>
+    <form class="wish-form" id="wishForm">
+      <input type="text" id="wishInput" maxlength="80" placeholder="例如：新的一年，家人平安，去看一次海边日出…" aria-label="新年愿望">
+      <button type="submit" class="wish-submit">🏮 放飞孔明灯</button>
+    </form>
+    <div class="wish-wall" id="wishWall"></div>
+  </section>
+
+  <footer>愿新年，胜旧年 · HAPPY NEW YEAR</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const canvas = document.getElementById('fireworksCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const palettes = [
+    ['#ffdf80', '#ff4d4d', '#ff9f43', '#fff6d6'],
+    ['#ffd700', '#ff6b6b', '#ff3e9d', '#ffb86c'],
+    ['#74ffd4', '#4dc9ff', '#b388ff', '#e0ffff'],
+    ['#ff4d6d', '#ffd166', '#06d6a0', '#f8f9fa'],
+    ['#ff2a2a', '#ff8c1a', '#ffe066', '#ffffff']
+  ];
+  const rockets = [];
+  const sparks = [];
+  const MAX_SPARKS = 1400;
+
+  let soundOn = false, audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playBoom(big) {
+    if (!soundOn || !audioCtx) return;
+    try {
+      const dur = big ? 1.2 : 0.75;
+      const buf = audioCtx.createBuffer(1, Math.floor(audioCtx.sampleRate * dur), audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length * 0.22));
+      const src = audioCtx.createBufferSource(); src.buffer = buf;
+      const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = big ? 320 : 480;
+      const gain = audioCtx.createGain(); gain.gain.setValueAtTime(big ? 0.28 : 0.16, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      src.connect(filter).connect(gain).connect(audioCtx.destination);
+      src.start();
+    } catch (e) {}
+  }
+
+  function launchRocket(tx, ty, palette) {
+    const targetX = tx !== undefined ? tx : W * (0.15 + Math.random() * 0.7);
+    const targetY = ty !== undefined ? ty : H * (0.14 + Math.random() * 0.26);
+    const startX = targetX + (Math.random() - 0.5) * 140;
+    const startY = H + 12;
+    const colors = palette || palettes[Math.floor(Math.random() * palettes.length)];
+    rockets.push({ x: startX, y: startY, sx: startX, sy: startY, tx: targetX, ty: targetY, t: 0, speed: 0.022 + Math.random() * 0.012, colors });
+  }
+
+  function explode(x, y, colors) {
+    const typeRoll = Math.random();
+    if (typeRoll < 0.14) {
+      for (let i = 0; i < 150; i++) {
+        const t = (i / 150) * Math.PI * 2;
+        const hx = 16 * Math.pow(Math.sin(t), 3);
+        const hy = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+        const scale = 0.24 + Math.random() * 0.05;
+        sparks.push({ x, y, vx: hx * scale, vy: hy * scale, life: 1, decay: 0.009 + Math.random() * 0.004, size: 2.4, color: colors[i % colors.length] });
+      }
+      for (let i = 0; i < 60; i++) {
+        const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * 1.8;
+        sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, decay: 0.016, size: 1.8, color: '#ffffff' });
+      }
+    } else if (typeRoll < 0.28) {
+      for (let r = 0; r < 2; r++) {
+        const rad = r === 0 ? 7.5 : 4, count = r === 0 ? 110 : 70;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2, jitter = (Math.random() - 0.5) * 0.35;
+          sparks.push({ x, y, vx: Math.cos(a) * (rad + jitter), vy: Math.sin(a) * (rad + jitter), life: 1, decay: 0.011 + Math.random() * 0.004, size: 2.2, color: colors[r % colors.length] });
+        }
+      }
+    } else {
+      const count = 110 + Math.floor(Math.random() * 60);
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 1.2 + Math.pow(Math.random(), 0.6) * 7.5;
+        sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, decay: 0.009 + Math.random() * 0.009, size: 1.6 + Math.random() * 1.4, color: colors[Math.floor(Math.random() * colors.length)], twinkle: Math.random() < 0.35 });
+      }
+    }
+    if (sparks.length > MAX_SPARKS) sparks.splice(0, sparks.length - MAX_SPARKS);
+    playBoom(sparks.length < 180);
+  }
+
+  function fwFrame() {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = 'rgba(5, 8, 20, 0.2)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let i = rockets.length - 1; i >= 0; i--) {
+      const r = rockets[i];
+      r.t += r.speed;
+      const ease = 1 - Math.pow(1 - Math.min(r.t, 1), 2);
+      r.x = r.sx + (r.tx - r.sx) * ease;
+      r.y = r.sy + (r.ty - r.sy) * ease;
+      ctx.beginPath(); ctx.arc(r.x, r.y, 2.4, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffe9b0'; ctx.shadowBlur = 14; ctx.shadowColor = '#ffcf5c'; ctx.fill(); ctx.shadowBlur = 0;
+      if (r.t >= 1) { rockets.splice(i, 1); explode(r.tx, r.ty, r.colors); }
+    }
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx; s.y += s.vy;
+      s.vx *= 0.975; s.vy = s.vy * 0.975 + 0.065;
+      s.life -= s.decay;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      if (s.twinkle && Math.random() < 0.22) continue;
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.size * (0.4 + s.life * 0.6), 0, Math.PI * 2);
+      ctx.fillStyle = s.color; ctx.fill();
+    }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    requestAnimationFrame(fwFrame);
+  }
+  fwFrame();
+
+  document.addEventListener('dblclick', e => {
+    if (e.target.closest('button, input, form, a')) return;
+    ensureAudio();
+    launchRocket(e.clientX, e.clientY);
+  });
+
+  function grandShow(bursts) {
+    const n = bursts || 14;
+    for (let i = 0; i < n; i++) {
+      setTimeout(() => launchRocket(W * (0.1 + Math.random() * 0.8), H * (0.12 + Math.random() * 0.3)), i * 260);
+    }
+  }
+
+  let autoFw = false, autoTimer = null;
+  const autoFwBtn = document.getElementById('autoFwBtn');
+  autoFwBtn.addEventListener('click', () => {
+    ensureAudio();
+    autoFw = !autoFw;
+    autoFwBtn.textContent = autoFw ? '✨ 自动烟花：开' : '✨ 自动烟花：关';
+    autoFwBtn.classList.toggle('on', autoFw);
+    if (autoFw) {
+      grandShow(3);
+      autoTimer = setInterval(() => { if (autoFw) launchRocket(); }, 1800);
+    } else clearInterval(autoTimer);
+  });
+
+  const soundBtn = document.getElementById('soundBtn');
+  soundBtn.addEventListener('click', () => {
+    ensureAudio();
+    soundOn = !soundOn;
+    soundBtn.textContent = soundOn ? '🔊 音效：开' : '🔇 音效：关';
+    soundBtn.classList.toggle('on', soundOn);
+  });
+
+  document.getElementById('burstBtn').addEventListener('click', () => { ensureAudio(); grandShow(16); });
+
+  const lanternLayer = document.getElementById('lanternLayer');
+  function releaseLantern(xRatio) {
+    const el = document.createElement('div');
+    el.className = 'sky-lantern';
+    el.style.left = (xRatio !== undefined ? xRatio * 100 : 10 + Math.random() * 80) + '%';
+    el.style.setProperty('--dur', (15 + Math.random() * 8).toFixed(1) + 's');
+    el.style.setProperty('--sway1', (Math.random() * 80 - 40).toFixed(0) + 'px');
+    el.style.setProperty('--sway2', (Math.random() * 120 - 60).toFixed(0) + 'px');
+    lanternLayer.appendChild(el);
+    setTimeout(() => el.remove(), 24000);
+  }
+
+  const store = {
+    get(k, f) { try { const v = localStorage.getItem('ny_' + k); return v === null ? f : JSON.parse(v); } catch (e) { return f; } },
+    set(k, v) { try { localStorage.setItem('ny_' + k, JSON.stringify(v)); } catch (e) {} }
+  };
+  let wishes = store.get('wishes', [{ id: 'w1', text: '愿新岁无忧，灯火可亲，平安喜乐。', time: '示例心愿' }]);
+  const wishWall = document.getElementById('wishWall');
+  function renderWishes() {
+    wishWall.innerHTML = '';
+    if (!wishes.length) {
+      wishWall.innerHTML = '<div class="wish-empty">还没有心愿，写下第一个吧，它会化作孔明灯飞上夜空 ✨</div>';
+      return;
+    }
+    wishes.slice().reverse().forEach(w => {
+      const card = document.createElement('div');
+      card.className = 'wish-card';
+      card.innerHTML = '<div class="wish-text"></div><div class="wish-meta"><span></span><button class="wish-del" title="删除心愿">删除</button></div>';
+      card.querySelector('.wish-text').textContent = w.text;
+      card.querySelector('span').textContent = w.time;
+      card.querySelector('.wish-del').addEventListener('click', () => {
+        wishes = wishes.filter(x => x.id !== w.id);
+        store.set('wishes', wishes);
+        renderWishes();
+      });
+      wishWall.appendChild(card);
+    });
+  }
+  renderWishes();
+
+  document.getElementById('wishForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = document.getElementById('wishInput');
+    const text = input.value.trim();
+    if (!text) { input.focus(); return; }
+    ensureAudio();
+    const now = new Date();
+    wishes.push({ id: Date.now().toString(36), text, time: now.getFullYear() + '.' + String(now.getMonth()+1).padStart(2,'0') + '.' + String(now.getDate()).padStart(2,'0') + ' 许下' });
+    store.set('wishes', wishes);
+    renderWishes();
+    input.value = '';
+    releaseLantern(0.3 + Math.random() * 0.4);
+    setTimeout(() => releaseLantern(0.2 + Math.random() * 0.6), 700);
+    launchRocket(W * (0.3 + Math.random() * 0.4), H * 0.25, palettes[0]);
+  });
+
+  const blessings = [
+    { tag: '🧧 上上签 · 前程似锦', text: '所求皆如愿，所行化坦途。新的一年，山高自有客行路，水深自有渡船人。' },
+    { tag: '🧧 大吉签 · 万事顺遂', text: '旧岁千般皆如意，新年万事定称心。愿你被生活温柔以待，眼里有光，心中有爱。' },
+    { tag: '🧧 福满签 · 喜乐长安', text: '烟火向星辰，所愿皆成真。新的一年，平安喜乐常伴，日子红红火火。' },
+    { tag: '🧧 锦鲤签 · 好运连连', text: '新年行大运，好事自然来。愿你熬过所有辛苦，收获满心欢喜，锦鲤附体。' },
+    { tag: '🧧 星辰签 · 梦想成真', text: '披星戴月走过的路，终将会繁花满地。愿你勇敢追光，不负热爱。' },
+    { tag: '🧧 团圆签 · 温暖相伴', text: '家人闲坐，灯火可亲。愿爱的人都在身边，岁岁常相见，年年皆胜意。' }
+  ];
+  let lastBless = -1, blessTimer = null;
+  document.getElementById('blessBtn').addEventListener('click', () => {
+    ensureAudio();
+    let idx; do { idx = Math.floor(Math.random() * blessings.length); } while (idx === lastBless);
+    lastBless = idx;
+    festivalTag.textContent = blessings[idx].tag;
+    heroSub.textContent = blessings[idx].text;
+    launchRocket(W * 0.35, H * 0.24); launchRocket(W * 0.65, H * 0.22, palettes[0]);
+    clearTimeout(blessTimer);
+    blessTimer = setTimeout(() => { updateCountdown(true); }, 15000);
+  });
+
+  const ZODIAC = ['鼠', '牛', '虎', '兔', '龙', '蛇', '马', '羊', '猴', '鸡', '狗', '猪'];
+  const SPRING_FESTIVALS = [
+    { y: 2026, m: 2, d: 17, z: '马' }, { y: 2027, m: 2, d: 6, z: '羊' },
+    { y: 2028, m: 1, d: 26, z: '猴' }, { y: 2029, m: 2, d: 13, z: '鸡' },
+    { y: 2030, m: 2, d: 3, z: '狗' }, { y: 2031, m: 1, d: 23, z: '猪' },
+    { y: 2032, m: 2, d: 11, z: '鼠' }, { y: 2033, m: 1, d: 31, z: '牛' },
+    { y: 2034, m: 2, d: 19, z: '虎' }, { y: 2035, m: 2, d: 8, z: '兔' }
+  ];
+  function nextSpring(now) {
+    for (const s of SPRING_FESTIVALS) {
+      const dt = new Date(s.y, s.m - 1, s.d, 0, 0, 0);
+      if (dt.getTime() > now.getTime()) return { ts: dt.getTime(), label: s.y + '年' + s.m + '月' + s.d + '日 00:00 · ' + s.z + '年春节', title: '春节倒计时', fest: '春回大地 · ' + s.z + '年新春' };
+    }
+    const y = now.getFullYear() + 1;
+    return { ts: new Date(y, 1, 6).getTime(), label: y + ' 年春节', title: '春节倒计时', fest: '春回大地 · 阖家安康' };
+  }
+
+  let mode = store.get('mode', 'newyear');
+  let customTs = store.get('customTs', null);
+  const customInput = document.getElementById('customInput');
+  const pad = (n, w) => String(n).padStart(w || 2, '0');
+  if (!customTs) customTs = new Date(new Date().getFullYear() + 1, 0, 1, 0, 0).getTime();
+  (function initCustomInput() {
+    const d = new Date(customTs);
+    customInput.value = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  })();
+
+  function computeTarget() {
+    const now = new Date();
+    if (mode === 'newyear') {
+      const nyYear = now.getFullYear() + 1;
+      const z = ZODIAC[(nyYear - 2020) % 12];
+      return { ts: new Date(nyYear, 0, 1, 0, 0, 0).getTime(), label: nyYear + '年1月1日 00:00 · ' + z + '年新年', title: nyYear + ' 跨年倒计时', fest: '距离新岁 · 万象更新' };
+    } else if (mode === 'spring') {
+      return nextSpring(now);
+    } else {
+      const d = new Date(customTs);
+      const label = d.getFullYear() + '年' + (d.getMonth()+1) + '月' + d.getDate() + '日 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      return { ts: customTs, label, title: '倒计时', fest: '专属时刻 · 值得等待' };
+    }
+  }
+
+  function applyModeUI() {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+    document.getElementById('customBar').classList.toggle('show', mode === 'custom');
+    store.set('mode', mode);
+  }
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => {
+    mode = b.dataset.mode; applyModeUI(); updateCountdown(true);
+  }));
+  document.getElementById('applyCustomBtn').addEventListener('click', () => {
+    const v = customInput.value; if (!v) return;
+    const t = new Date(v).getTime(); if (isNaN(t)) return;
+    customTs = t; store.set('customTs', customTs);
+    mode = 'custom'; applyModeUI(); updateCountdown(true);
+    grandShow(6);
+  });
+  applyModeUI();
+
+  const cdD = document.getElementById('cdD'), cdH = document.getElementById('cdH'), cdM = document.getElementById('cdM'), cdS = document.getElementById('cdS');
+  const heroTitle = document.getElementById('heroTitle'), heroSub = document.getElementById('heroSub'), festivalTag = document.getElementById('festivalTag'), targetInfo = document.getElementById('targetInfo');
+  const ypFill = document.getElementById('ypFill'), ypPct = document.getElementById('ypPct'), ypLabel = document.getElementById('ypLabel');
+  const defaultSub = '把遗憾留在旧岁，把期待交给新年';
+  let celebrateUntil = 0, celebratedFor = null;
+
+  function setNum(el, val) {
+    if (el.textContent !== val) {
+      el.textContent = val;
+      el.classList.add('tick');
+      setTimeout(() => el.classList.remove('tick'), 160);
+    }
+  }
+
+  function updateCountdown(forceText) {
+    const now = Date.now();
+    const t = computeTarget();
+    const diff = t.ts - now;
+    const curYear = new Date(now).getFullYear();
+    const yStart = new Date(curYear, 0, 1).getTime(), yEnd = new Date(curYear + 1, 0, 1).getTime();
+    const pct = Math.min(100, Math.max(0, (now - yStart) / (yEnd - yStart) * 100));
+    ypFill.style.width = pct.toFixed(3) + '%';
+    ypPct.textContent = pct.toFixed(2) + '%';
+    ypLabel.textContent = curYear + ' 年时光进度';
+
+    if (now < celebrateUntil) {
+      heroTitle.textContent = '新年快乐！';
+      heroSub.textContent = '愿新年，胜旧年 · Happy New Year!';
+      festivalTag.textContent = '🎉 新岁已至 · 万事胜意';
+      targetInfo.innerHTML = '零点钟声敲响，<strong>新年快乐</strong>！';
+      setNum(cdD, '000'); setNum(cdH, '00'); setNum(cdM, '00'); setNum(cdS, '00');
+      return;
+    }
+    if (diff <= 0) {
+      celebrateUntil = now + 90 * 1000;
+      if (celebratedFor !== t.ts) {
+        celebratedFor = t.ts; ensureAudio(); grandShow(36);
+        for (let i = 0; i < 6; i++) setTimeout(() => releaseLantern(0.15 + Math.random() * 0.7), i * 500);
+      }
+      updateCountdown(true);
+      return;
+    }
+
+    const totalS = Math.floor(diff / 1000);
+    const days = Math.floor(totalS / 86400), hours = Math.floor(totalS / 3600) % 24, mins = Math.floor(totalS / 60) % 60, secs = totalS % 60;
+    setNum(cdD, pad(days, 3)); setNum(cdH, pad(hours)); setNum(cdM, pad(mins)); setNum(cdS, pad(secs));
+    if (forceText || !festivalTag.textContent.startsWith('🧧')) {
+      heroTitle.textContent = t.title;
+      heroSub.textContent = defaultSub;
+      festivalTag.textContent = t.fest;
+    }
+    targetInfo.innerHTML = '距离目标时刻 <strong>' + t.label + '</strong> · 仅剩 <strong>' + days + ' 天 ' + hours + ' 小时 ' + mins + ' 分 ' + secs + ' 秒</strong>';
+  }
+  updateCountdown(true);
+  setInterval(updateCountdown, 500);
+
+  setTimeout(() => releaseLantern(0.12), 600);
+  setTimeout(() => releaseLantern(0.86), 1400);
+  setTimeout(() => launchRocket(W * 0.22, H * 0.24), 900);
+  setTimeout(() => launchRocket(W * 0.78, H * 0.2, palettes[0]), 1500);
+})();
+</script>
+</body>
+</html>
